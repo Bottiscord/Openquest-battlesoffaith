@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIBLE QUEST: Battles of Faith</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --gold: #f5c542;
+      --gold-bright: #ffe680;
+      --gold-deep: #b8860b;
+      --bg: #0b0e17;
+      --panel: rgba(14, 18, 30, 0.86);
+      --border: rgba(245, 197, 66, 0.32);
+      --text: #f8fafc;
+      --muted: #b6c0d4;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --crimson: #f87171;
+      --violet: #c084fc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block;
+    }
+
+    /* Discreet Creator Credit - Bottom Left */
+    .creator-credit {
+      position: fixed;
+      bottom: 8px;
+      left: 12px;
+      z-index: 95;
+      font-family: 'Cinzel', serif;
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      color: rgba(245, 197, 66, 0.28);
+      pointer-events: none;
+      text-transform: uppercase;
+    }
+
+    /* Screen System */
+    .screen {
+      position: fixed; inset: 0; z-index: 10;
+      display: none; flex-direction: column;
+      pointer-events: auto;
+    }
+    .screen.active { display: flex; }
+
+    /* Main Menu */
+    #screen-menu {
+      justify-content: center; align-items: center;
+      background: radial-gradient(circle at center, rgba(11,14,23,0.12) 0%, rgba(11,14,23,0.82) 78%);
+    }
+    .menu-box {
+      text-align: center; max-width: 760px; padding: 34px 28px;
+    }
+    .menu-kicker {
+      font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.36em; color: var(--gold-bright);
+      text-transform: uppercase; margin-bottom: 8px;
+      text-shadow: 0 2px 12px rgba(245,197,66,0.45);
+    }
+    .menu-title {
+      font-family: 'Cinzel', serif; font-size: clamp(38px, 6.2vw, 70px);
+      font-weight: 900; line-height: 1.02;
+      background: linear-gradient(180deg, #ffffff 0%, #ffe680 48%, #d49617 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 8px 28px rgba(245,197,66,0.35));
+    }
+    .menu-sub {
+      font-family: 'Cinzel', serif; font-size: clamp(14px, 2vw, 20px);
+      letter-spacing: 0.28em; color: #e2e8f0; margin: 10px 0 28px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
+    .menu-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(190px, 1fr)); gap: 12px;
+      max-width: 480px; margin: 0 auto 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 13px 20px; border-radius: 10px; cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(16, 22, 36, 0.82); color: var(--text);
+      transition: all 0.18s ease; backdrop-filter: blur(10px);
+    }
+    .btn:hover {
+      border-color: var(--gold-bright);
+      background: rgba(245, 197, 66, 0.2);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(245,197,66,0.22);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ffe066, #d49617);
+      color: #141004; border-color: #fff3b0;
+      box-shadow: 0 6px 20px rgba(245,197,66,0.32);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #fff3b0, #f5c542); color: #0b0e17;
+    }
+    .btn-sm { padding: 8px 12px; font-size: 11px; border-radius: 8px; }
+    .btn-danger { border-color: rgba(248,113,113,0.5); color: #fecaca; }
+    .btn-danger:hover { background: rgba(248,113,113,0.22); border-color: #f87171; }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 40;
+      display: none; justify-content: space-between; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-top.active { display: flex; }
+    .hud-pill {
+      pointer-events: auto; display: flex; align-items: center; gap: 12px;
+      padding: 8px 16px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); font-size: 13px; font-weight: 600;
+    }
+    .gold-text { color: var(--gold-bright); font-weight: 800; }
+    .hud-nav { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+    /* World HUD */
+    #screen-world { pointer-events: none; }
+    .world-location {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      padding: 6px 18px; border-radius: 999px;
+      background: rgba(11,14,23,0.68); border: 1px solid var(--border);
+      font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.14em;
+      color: var(--gold-bright); backdrop-filter: blur(8px);
+    }
+    .world-prompt {
+      position: fixed; bottom: 58px; left: 50%; transform: translateX(-50%);
+      padding: 12px 24px; border-radius: 999px;
+      background: linear-gradient(135deg, rgba(245,197,66,0.28), rgba(14,18,30,0.92));
+      border: 1px solid var(--gold-bright);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.06em;
+      display: none; pointer-events: auto; cursor: pointer;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+    }
+    .world-controls {
+      position: fixed; bottom: 12px; right: 14px;
+      font-size: 11px; color: var(--muted);
+      background: rgba(11,14,23,0.72); padding: 6px 12px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* Character Creator */
+    #screen-creator {
+      background: linear-gradient(90deg, rgba(11,14,23,0.92) 0%, rgba(11,14,23,0.2) 55%, rgba(11,14,23,0.55) 100%);
+      padding: 74px 22px 28px;
+    }
+    .creator-sidebar {
+      width: min(410px, 92vw); max-height: 100%; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; backdrop-filter: blur(14px);
+      box-shadow: 0 18px 48px rgba(0,0,0,0.6);
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.12em; color: var(--gold-bright); margin-bottom: 6px;
+    }
+    input[type="text"], select {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #111827; color: var(--text);
+      font-size: 13px; font-family: 'Outfit', sans-serif;
+    }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.25); transition: transform 0.15s;
+    }
+    .swatch.active, .swatch:hover { border-color: #fff; transform: scale(1.15); }
+    .creator-hint {
+      position: fixed; bottom: 26px; left: 56%; transform: translateX(-50%);
+      font-size: 12px; color: var(--muted); background: rgba(11,14,23,0.65);
+      padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12);
+      pointer-events: none;
+    }
+
+    /* Overlay Panels */
+    .overlay-panel {
+      margin: auto; width: min(1080px, 94vw); max-height: 82vh;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.75);
+    }
+    .panel-header {
+      padding: 16px 22px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .panel-title {
+      font-family: 'Cinzel', serif; font-size: 20px; color: var(--gold-bright);
+      letter-spacing: 0.1em;
+    }
+    .panel-body { padding: 20px 22px; overflow-y: auto; flex: 1; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+    .card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 8px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--gold); }
+    .card h4 { font-family: 'Cinzel', serif; font-size: 14px; color: var(--gold-bright); }
+    .card p { font-size: 12px; color: var(--muted); line-height: 1.48; }
+    .tag {
+      display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--gold-bright); width: fit-content;
+    }
+    .tag.rare { color: var(--sky); border-color: var(--sky); }
+    .tag.epic { color: var(--violet); border-color: var(--violet); }
+    .tag.legendary { color: #fb923c; border-color: #fb923c; }
+    .tag.celestial { color: #fde047; border-color: #fde047; }
+
+    /* Arena HUD */
+    #screen-arena { pointer-events: none; justify-content: space-between; padding: 72px 24px 20px; }
+    .arena-bars {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center;
+      max-width: 980px; width: 100%; margin: 0 auto;
+    }
+    .fighter-hud {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(10px);
+    }
+    .fighter-name { font-family: 'Cinzel', serif; font-size: 14px; color: var(--gold-bright); margin-bottom: 6px; }
+    .bar-bg { width: 100%; height: 14px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-bottom: 5px; }
+    .bar-fill { height: 100%; transition: width 0.2s ease; border-radius: 999px; }
+    .hp-player { background: linear-gradient(90deg, #22c55e, #86efac); }
+    .hp-boss { background: linear-gradient(90deg, #ef4444, #fb923c); }
+    .en-fill { background: linear-gradient(90deg, #38bdf8, #818cf8); height: 8px; }
+    .arena-vs { font-family: 'Cinzel', serif; font-size: 26px; font-weight: 900; color: var(--gold-bright); text-shadow: 0 0 18px rgba(245,197,66,0.6); }
+    .arena-controls {
+      pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      margin: 0 auto; max-width: 920px;
+    }
+    .arena-log {
+      text-align: center; font-family: 'Cinzel', serif; font-size: 18px; color: #fff;
+      text-shadow: 0 2px 14px rgba(0,0,0,0.9); min-height: 28px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      z-index: 120; padding: 12px 24px; border-radius: 12px;
+      background: rgba(14, 18, 30, 0.96); border: 1px solid var(--gold-bright);
+      color: var(--gold-bright); font-weight: 700; font-size: 14px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.65); display: none;
+    }
+
+    /* Dialogue Modal */
+    .dialogue-box {
+      position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+      width: min(760px, 92vw); z-index: 60;
+      background: var(--panel); border: 1px solid var(--gold);
+      border-radius: 16px; padding: 18px 22px; backdrop-filter: blur(14px);
+      display: none; box-shadow: 0 16px 48px rgba(0,0,0,0.75);
+    }
+    .dialogue-box h4 { font-family: 'Cinzel', serif; color: var(--gold-bright); font-size: 16px; margin-bottom: 6px; }
+    .dialogue-box p { font-size: 14px; line-height: 1.55; color: var(--text); margin-bottom: 12px; }
+    .dialogue-verse { font-size: 12px; color: var(--sky); font-style: italic; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div class="creator-credit">Made by Lomo.C</div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Top HUD -->
+  <div class="hud-top" id="hud-top">
+    <div class="hud-pill">
+      <span id="hud-name">Hero</span>
+      <span style="color:var(--muted)">|</span>
+      <span>LVL <b id="hud-lvl">1</b></span>
+      <span style="color:var(--muted)">|</span>
+      <span class="gold-text"><span id="hud-coins">250</span> COINS</span>
+    </div>
+    <div class="hud-nav">
+      <button class="btn btn-sm" onclick="switchMode('world')">World</button>
+      <button class="btn btn-sm" onclick="switchMode('creator')">Creator</button>
+      <button class="btn btn-sm" onclick="switchMode('stories')">Stories</button>
+      <button class="btn btn-sm" onclick="switchMode('arena')">Arena</button>
+      <button class="btn btn-sm" onclick="switchMode('store')">Store</button>
+      <button class="btn btn-sm" onclick="openPromo()">Redeem Code</button>
+      <button class="btn btn-sm" onclick="switchMode('menu')">Menu</button>
+    </div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div class="screen active" id="screen-menu">
+    <div class="menu-box">
+      <div class="menu-kicker">The Ultimate 3D Biblical Adventure RPG</div>
+      <div class="menu-title">BIBLE QUEST</div>
+      <div class="menu-sub">BATTLES OF FAITH</div>
+      <div class="menu-grid">
+        <button class="btn btn-primary" onclick="switchMode('world')">Play Open World</button>
+        <button class="btn" onclick="switchMode('creator')">Character Creator</button>
+        <button class="btn" onclick="switchMode('stories')">Bible Story Library</button>
+        <button class="btn" onclick="switchMode('arena')">The Devil's Challenge</button>
+        <button class="btn" onclick="switchMode('store')">Power &amp; Clothing Store</button>
+        <button class="btn" onclick="openPromo()">Redeem Code</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:10px;">
+        God Is Greater Than Evil &bull; Faith, Courage &amp; Wisdom
+      </p>
+    </div>
+  </div>
+
+  <!-- CHARACTER CREATOR -->
+  <div class="screen" id="screen-creator">
+    <div class="creator-sidebar">
+      <h2 style="font-family:'Cinzel',serif;color:var(--gold-bright);margin-bottom:14px;">Character Creator</h2>
+      <div class="field">
+        <label>Character Name</label>
+        <input type="text" id="cc-name" value="Caleb" oninput="updateHeroProfile()" />
+      </div>
+      <div class="field">
+        <label>Title</label>
+        <select id="cc-title" onchange="updateHeroProfile()">
+          <option>Pilgrim of Faith</option>
+          <option>Shepherd Warrior</option>
+          <option>Light Bearer</option>
+          <option>Scribe of Truth</option>
+          <option>Guardian of Eden</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Build</label>
+        <select id="cc-gender" onchange="rebuildHero()">
+          <option value="male">Male Hero</option>
+          <option value="female">Female Hero</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Skin Tone</label>
+        <div class="swatch-row" id="cc-skin"></div>
+      </div>
+      <div class="field">
+        <label>Hair Color</label>
+        <div class="swatch-row" id="cc-hair"></div>
+      </div>
+      <div class="field">
+        <label>Robe / Outfit Color</label>
+        <div class="swatch-row" id="cc-outfit"></div>
+      </div>
+      <div class="field">
+        <label>Armor / Cape Accent</label>
+        <div class="swatch-row" id="cc-accent"></div>
+      </div>
+      <div class="field">
+        <label>Divine Aura Preview</label>
+        <select id="cc-aura" onchange="rebuildHero()">
+          <option value="none">None</option>
+          <option value="gold">Shield of Faith (Gold)</option>
+          <option value="blue">Divine Protection (Sky)</option>
+          <option value="white">Angelic Aura (Light)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:6px;" onclick="saveAndPlay()">Save &amp; Enter World</button>
+    </div>
+    <div class="creator-hint">Drag to rotate your 3D hero</div>
+  </div>
+
+  <!-- OPEN WORLD -->
+  <div class="screen" id="screen-world">
+    <div class="world-location" id="world-location">Garden of Eden</div>
+    <div class="world-prompt" id="world-prompt" onclick="interactNearby()">Press E or Click to Speak</div>
+    <div class="world-controls">
+      WASD / Arrows: Move &bull; Shift: Sprint &bull; E: Interact &bull;
+      <span style="cursor:pointer;color:var(--gold-bright)" onclick="cycleRealm()">Switch Realm</span> &bull;
+      <span style="cursor:pointer;color:var(--sky)" onclick="toggleDayNight()">Day/Night</span>
+    </div>
+  </div>
+
+  <!-- BIBLE STORY LIBRARY -->
+  <div class="screen" id="screen-stories">
+    <div class="overlay-panel">
+      <div class="panel-header">
+        <div class="panel-title">Bible Story Library</div>
+        <button class="btn btn-sm" onclick="switchMode('world')">Back</button>
+      </div>
+      <div class="panel-body">
+        <div class="grid-3" id="stories-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORE -->
+  <div class="screen" id="screen-store">
+    <div class="overlay-panel">
+      <div class="panel-header">
+        <div class="panel-title">Divine Power &amp; Clothing Store</div>
+        <button class="btn btn-sm" onclick="switchMode('world')">Back</button>
+      </div>
+      <div class="panel-body">
+        <div class="grid-3" id="store-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIGHTING ARENA -->
+  <div class="screen" id="screen-arena">
+    <div class="arena-bars">
+      <div class="fighter-hud">
+        <div class="fighter-name" id="arena-pname">Hero</div>
+        <div class="bar-bg"><div class="bar-fill hp-player" id="hp-player" style="width:100%"></div></div>
+        <div class="bar-bg" style="height:8px"><div class="bar-fill en-fill" id="en-player" style="width:100%"></div></div>
+      </div>
+      <div class="arena-vs">VS</div>
+      <div class="fighter-hud">
+        <div class="fighter-name" style="color:var(--crimson)">The Adversary (Shadow Boss)</div>
+        <div class="bar-bg"><div class="bar-fill hp-boss" id="hp-boss" style="width:100%"></div></div>
+        <div style="font-size:11px;color:var(--muted);text-align:right">Stand firm in faith</div>
+      </div>
+    </div>
+    <div class="arena-log" id="arena-log">Choose your move!</div>
+    <div class="arena-controls">
+      <button class="btn btn-primary" onclick="arenaMove('light')">Light Blast</button>
+      <button class="btn" onclick="arenaMove('shield')">Shield of Faith</button>
+      <button class="btn" onclick="arenaMove('strike')">Spirit Strike (25 EN)</button>
+      <button class="btn" onclick="arenaMove('heal')">Healing Light (35 EN)</button>
+      <button class="btn btn-danger" onclick="switchMode('world')">Exit Arena</button>
+    </div>
+  </div>
+
+  <!-- PROMO MODAL -->
+  <div class="screen" id="screen-promo" style="background:rgba(5,7,12,0.72);">
+    <div class="overlay-panel" style="max-width:460px;">
+      <div class="panel-header">
+        <div class="panel-title">Redeem Promo Code</div>
+        <button class="btn btn-sm" onclick="closePromo()">Close</button>
+      </div>
+      <div class="panel-body">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+          Enter the official launch code to receive free coins. Each code can be redeemed once per account.
+        </p>
+        <div class="field">
+          <label>Promo Code</label>
+          <input type="text" id="promo-input" placeholder="e.g. GODISTHEBEST" />
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="redeemPromo()">Redeem Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIALOGUE BOX -->
+  <div class="dialogue-box" id="dialogue-box">
+    <h4 id="dlg-speaker">Character</h4>
+    <p id="dlg-text">Dialogue</p>
+    <div class="dialogue-verse" id="dlg-verse"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-sm btn-primary" id="dlg-claim" onclick="claimDialogueReward()">Accept Mission (+100 Coins)</button>
+      <button class="btn btn-sm" onclick="closeDialogue()">Close</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
